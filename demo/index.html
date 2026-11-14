@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>stream-heal demo</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        --bg: #10140f;
+        --panel: #1a2118;
+        --ink: #e7f0df;
+        --muted: #9aab92;
+        --line: #2d3a2a;
+        --accent: #c6f54e;
+        --warn: #f0b429;
+      }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        font: 15px/1.45 ui-sans-serif, system-ui, sans-serif;
+        background: var(--bg);
+        color: var(--ink);
+      }
+      main {
+        max-width: 1080px;
+        margin: 0 auto;
+        padding: 28px 20px 48px;
+      }
+      h1 { font-size: 28px; margin: 0 0 6px; letter-spacing: -0.03em; }
+      h1 span { color: var(--accent); }
+      p.lead { color: var(--muted); margin: 0 0 20px; max-width: 62ch; }
+      .grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 16px;
+      }
+      @media (max-width: 800px) { .grid { grid-template-columns: 1fr; } }
+      section {
+        background: var(--panel);
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        padding: 14px 16px 16px;
+        min-height: 280px;
+      }
+      h2 { font-size: 13px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); margin: 0 0 10px; }
+      pre, .raw {
+        margin: 0;
+        white-space: pre-wrap;
+        word-break: break-word;
+        font: 13px/1.45 ui-monospace, SFMono-Regular, Menlo, monospace;
+      }
+      .raw { color: #d7b4a0; }
+      .healed { color: var(--accent); }
+      table { border-collapse: collapse; width: 100%; }
+      th, td { border: 1px solid var(--line); padding: 6px 8px; text-align: left; }
+      th { color: var(--accent); font-weight: 600; }
+      .meta { margin-top: 10px; color: var(--muted); font-size: 12px; }
+      button {
+        margin-top: 16px;
+        background: var(--accent);
+        color: #15200c;
+        border: 0;
+        border-radius: 999px;
+        padding: 8px 14px;
+        font-weight: 650;
+        cursor: pointer;
+      }
+      a { color: var(--accent); }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>stream-heal <span>demo</span></h1>
+      <p class="lead">
+        Tokens arrive one character at a time. The left side is the raw buffer. The right side is the healed Markdown and JSON the UI is allowed to render.
+      </p>
+      <div class="grid">
+        <section>
+          <h2>Raw stream</h2>
+          <pre class="raw" id="raw"></pre>
+        </section>
+        <section>
+          <h2>Healed output</h2>
+          <div id="view"></div>
+          <p class="meta" id="meta"></p>
+        </section>
+      </div>
+      <button id="replay" type="button">Replay</button>
+    </main>
+    <script type="module">
+      import { MarkdownStreamParser } from "../dist/index.mjs";
+
+      const DOC = [
+        "# Release notes",
+        "",
+        "Shipping **stream-heal** so [docs](https://example.com/guide) never flash.",
+        "",
+        "| Area | Before | After | Notes |",
+        "| --- | --- | --- | --- |",
+        "| Tables | shift | stable | padded |",
+        "",
+        "```json",
+        '{"name":"ada","ok":true,"n":1}',
+        "```",
+        "",
+      ].join("\n");
+
+      const raw = document.querySelector("#raw");
+      const view = document.querySelector("#view");
+      const meta = document.querySelector("#meta");
+      const button = document.querySelector("#replay");
+      let timer = 0;
+
+      function renderInline(nodes) {
+        return nodes.map((node) => {
+          if (node.type === "text") return document.createTextNode(node.value);
+          if (node.type === "strong") return el("strong", renderInline(node.children));
+          if (node.type === "emphasis") return el("em", renderInline(node.children));
+          if (node.type === "link") return el("a", [document.createTextNode(node.text)], { href: node.href });
+          if (node.type === "inlineCode") return el("code", [document.createTextNode(node.value)]);
+          return document.createTextNode("");
+        });
+      }
+
+      function el(tag, kids, attrs) {
+        const node = document.createElement(tag);
+        if (attrs) for (const [key, value] of Object.entries(attrs)) node.setAttribute(key, value);
+        for (const kid of kids) node.append(kid);
+        return node;
+      }
+
+      function draw(state, index) {
+        raw.textContent = DOC.slice(0, index);
+        view.replaceChildren();
+        for (const block of state.ast) {
+          if (block.type === "heading") view.append(el("h3", renderInline(block.children)));
+          else if (block.type === "paragraph") view.append(el("p", renderInline(block.children)));
+          else if (block.type === "table") {
+            const table = document.createElement("table");
+            const head = document.createElement("tr");
+            for (const cell of block.headers) head.append(el("th", renderInline(cell)));
+            table.append(head);
+            for (const row of block.rows) {
+              const tr = document.createElement("tr");
+              for (const cell of row) tr.append(el("td", renderInline(cell)));
+              table.append(tr);
+            }
+            view.append(table);
+          } else if (block.type === "code") {
+            view.append(el("pre", [document.createTextNode(block.healedJson ?? block.code)], { class: "healed" }));
+          }
+        }
+        const code = state.ast.find((node) => node.type === "code");
+        meta.textContent = code && code.healedJson
+          ? `pending ${JSON.stringify(state.pendingBuffer)} · JSON.parse ok · ${code.healedJson}`
+          : `pending ${JSON.stringify(state.pendingBuffer)}`;
+      }
+
+      function play() {
+        clearInterval(timer);
+        const parser = new MarkdownStreamParser();
+        let i = 0;
+        timer = setInterval(() => {
+          i += 1;
+          const state = parser.push(DOC[i - 1] ?? "");
+          draw(state, i);
+          if (i >= DOC.length) {
+            clearInterval(timer);
+            draw(parser.flush(), i);
+          }
+        }, 28);
+      }
+
+      button.addEventListener("click", play);
+      const params = new URLSearchParams(location.search);
+      if (params.has("at")) {
+        const parser = new MarkdownStreamParser();
+        const at = Number(params.get("at"));
+        for (const ch of DOC.slice(0, at)) parser.push(ch);
+        draw(parser.getState(), at);
+      } else {
+        play();
+      }
+    </script>
+  </body>
+</html>

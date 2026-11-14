@@ -1,0 +1,85 @@
+{
+  "name": "stream-heal",
+  "version": "0.1.0",
+  "description": "Progressive Markdown and JSON stream parser for LLM and agentic UIs. Heals partial tokens, freezes completed blocks, and keeps streaming renders flicker-free.",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Apurva9997/stream-heal.git"
+  },
+  "bugs": {
+    "url": "https://github.com/Apurva9997/stream-heal/issues"
+  },
+  "homepage": "https://github.com/Apurva9997/stream-heal#readme",
+  "type": "module",
+  "sideEffects": false,
+  "engines": {
+    "node": ">=18"
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "main": "./dist/index.cjs",
+  "module": "./dist/index.mjs",
+  "types": "./dist/types/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/types/index.d.ts",
+      "import": "./dist/index.mjs",
+      "require": "./dist/index.cjs"
+    },
+    "./markdown": {
+      "types": "./dist/types/markdown/index.d.ts",
+      "import": "./dist/markdown.mjs",
+      "require": "./dist/markdown.cjs"
+    },
+    "./json": {
+      "types": "./dist/types/json/index.d.ts",
+      "import": "./dist/json.mjs",
+      "require": "./dist/json.cjs"
+    },
+    "./react": {
+      "types": "./dist/types/react/index.d.ts",
+      "import": "./dist/react.mjs",
+      "require": "./dist/react.cjs"
+    },
+    "./package.json": "./package.json"
+  },
+  "scripts": {
+    "build": "tsup && tsc -p tsconfig.build.json",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "size": "node scripts/check-size.mjs",
+    "typecheck": "tsc --noEmit"
+  },
+  "keywords": [
+    "markdown",
+    "json",
+    "streaming",
+    "llm",
+    "sse",
+    "partial-json",
+    "incremental-parser"
+  ],
+  "peerDependencies": {
+    "react": ">=18.0.0"
+  },
+  "peerDependenciesMeta": {
+    "react": {
+      "optional": true
+    }
+  },
+  "devDependencies": {
+    "@types/react": "^18.3.18",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "tsup": "^8.4.0",
+    "typescript": "^5.8.2",
+    "vitest": "^3.0.9"
+  },
+  "allowScripts": {
+    "esbuild@0.27.7": true
+  }
+}
