@@ -46,13 +46,13 @@ React consumers wrap each block in `memo` and compare `node === node` or `id` + 
 ## Install
 
 ```bash
-npm install stream-heal
+pnpm install stream-heal
 ```
 
 React is optional. Install it only if you import `stream-heal/react`.
 
 ```bash
-npm install react
+pnpm install react
 ```
 
 ## Package entries
@@ -217,7 +217,7 @@ The JSON scan is linear in bytes received so far. It does not nest a parse insid
 
 ## Size
 
-Measured with `npm run build && npm run size` (tsup, minified, ES2022):
+Measured with `pnpm run build && pnpm run size` (tsup, minified, ES2022):
 
 | File | Raw | Gzip |
 | --- | ---: | ---: |
@@ -230,10 +230,10 @@ Measured with `npm run build && npm run size` (tsup, minified, ES2022):
 ## Develop
 
 ```bash
-npm test
-npm run build
-npm run size
-npm run typecheck
+pnpm test
+pnpm run build
+pnpm run size
+pnpm run typecheck
 ```
 
 TypeScript is `strict` with `noUncheckedIndexedAccess`. The test suite covers JSON healing, single-character and random-chunk fuzzing, table column padding, reference equality of completed blocks, and a server render of `<StreamMarkdown />`.
